@@ -1,4 +1,4 @@
-# luca-plotstyle
+# Matplotlib-Stylesheet-for-Scientific-Plots
 
 Personalized Matplotlib styles and helpers for Luca's plots.
 
