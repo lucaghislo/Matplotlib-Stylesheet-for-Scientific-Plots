@@ -1,155 +1,66 @@
-# Matplotlib-Stylesheet-for-Scientific-Plots
+# Matplotlib Stylesheet for Scientific Plots
 
-Personalized Matplotlib styles and helpers for Luca's plots.
+This repository provides a configuration file (`plot_config.py`) for **Matplotlib**, designed to standardize and improve the quality of plots for scientific publications, theses, and presentations. 
 
-This repository provides a set of custom `.mplstyle` themes and a convenient Python interface to activate them, along with your original `plot_config.py` for backward compatibility.
+The script automatically sets parameters such as figure dimensions, resolution, line widths, and tick directions. Most importantly, it offers native integration with **LaTeX**, allowing you to use specific typographic fonts based on your publication target (e.g., IEEE, MDPI, slides).
 
----
+## 🚀 Key Features
 
-## 🚀 Installation
+* **Font Presets:** 6 predefined configurations to adapt your text to major academic styles.
+* **LaTeX Integration:** Native support for packages like `siunitx` and `mhchem` for flawless rendering of units of measurement and chemical equations.
+* **Automatic Sizing:** Optimized dimension configurations (in both inches and millimeters) to prevent scaling issues that can make images blurry in papers.
+* **Clean Style:** Automated management of ticks (inward), grids (semi-transparent), legend frames (transparent), and padding for a highly professional look.
+* **Booktabs-Style Tables:** Includes a utility function to format Matplotlib's built-in tables following the standard LaTeX `booktabs` typographical rules.
 
-Clone the repository and install it locally:
+## ⚙️ Usage Instructions
 
-```bash
-git clone https://github.com/<your-username>/luca-plotstyle.git
-cd luca-plotstyle
-pip install -e .
-```
-
-Or install directly from GitHub:
-
-```bash
-pip install git+https://github.com/<your-username>/luca-plotstyle.git
-```
-
----
-
-## 🛠 Quick Start
+1. Download or clone this repository.
+2. Place the `plot_config.py` file in the same directory as your analysis or plotting script.
+3. Import the module at the beginning of your Python code to automatically apply the style globally:
 
 ```python
 import matplotlib.pyplot as plt
-import numpy as np
-import luca_plotstyle as lps
+import plot_config # Importing this file automatically updates the global rcParams
 
-# Activate one of the packaged styles
-lps.use("luca-ieee")      # or "luca-latex-serif", "luca-cmu-sans"
-
-# Generate sample data
-x = np.linspace(0, 2*np.pi, 400)
-y = np.sin(x**2)
-
-plt.plot(x, y, label="demo")
-plt.xlabel("x")
-plt.ylabel("sin(x²)")
+# Create your plot as usual...
+plt.plot([1, 2, 3], [4, 5, 6], label="Experimental data")
+plt.xlabel(r"Time (\unit{\second})") # Example using siunitx
+plt.ylabel(r"Concentration (\ce{H2O})") # Example using mhchem
 plt.legend()
-plt.tight_layout()
 plt.show()
 ```
 
----
+When the script is imported or executed, it will print a handy summary of the active configuration (dimensions, DPI, chosen font, etc.) in your terminal.
 
-## 🎨 Packaged Styles
+## 🔠 Font Selector (`font_selector`)
 
-| Style name            | Description                                        | Requires LaTeX |
-| --------------------- | -------------------------------------------------- | -------------- |
-| **luca-ieee**         | IEEE-style serif font, clean grid, no top/right spines | ❌ |
-| **luca-latex-serif**  | LaTeX-rendered Computer Modern serif font          | ✅ |
-| **luca-cmu-sans**     | CMU Sans font, no LaTeX, great for slides          | ❌ |
+You can change the font by opening `plot_config.py` and editing the `font_selector` variable:
 
-List available styles:
+* `0`: **Times New Roman (IEEE Style)** - Uses `times` and `mathptmx`. Ideal for standard double-column scientific papers. *(Default)*
+* `1`: **CMU Sans Serif** - Perfect for presentations and slides, offering great on-screen readability.
+* `2`: **Palatino (MDPI Style)** - Uses `mathpazo`. A common requirement for many open-access journals.
+* `3`: **Standard Python (No LaTeX)** - Disables the LaTeX interpreter. Useful for quick data exploration or if you do not have a local LaTeX distribution installed.
+* `4`: **Plain LaTeX (CMU Serif)** - The classic, highly recognizable default font of LaTeX documents.
+* `5`: **Arial (Helvetica + Sans Math)** - A clean, modern sans-serif font required by some publishers.
 
+## 📊 Table Formatting (Booktabs)
+
+The script includes a utility function named `format_table(table, n_rows, n_cols)` that transforms a standard Matplotlib table into a clean, academic table (mimicking the LaTeX `booktabs` package, showing only the main horizontal rules).
+
+**Usage Example:**
 ```python
-import luca_plotstyle as lps
-print(lps.available())
+from plot_config import format_table
+
+# Assuming 'tab' is a matplotlib table object
+# and it has 5 rows and 3 columns:
+format_table(tab, n_rows=5, n_cols=3)
 ```
 
----
+## 📋 Requirements
 
-## 📜 Using Your Legacy Config
-
-Your original `plot_config.py` is included for compatibility:
-
-```python
-import luca_plotstyle.plot_config
-# This applies rcParams on import, just like before.
-```
-
----
-
-## 📂 Project Structure
-
-```
-luca-plotstyle/
-├─ README.md
-├─ LICENSE
-├─ pyproject.toml
-├─ .gitignore
-├─ src/
-│  └─ luca_plotstyle/
-│     ├─ __init__.py                # API for managing styles
-│     ├─ plot_config.py             # Original rcParams config
-│     └─ styles/
-│        ├─ luca-ieee.mplstyle
-│        ├─ luca-latex-serif.mplstyle
-│        └─ luca-cmu-sans.mplstyle
-└─ examples/
-   ├─ demo.py                       # Generates demo_*.png for all styles
-   ├─ style_sheet_tester.ipynb      # Your original notebook
-   ├─ plot_test1.png / plot_test2.png / ...
-```
-
----
-
-## 🧪 Example Demo Script
-
-Run the included demo to generate example plots for all styles:
-
-```bash
-python examples/demo.py
-```
-
-This creates images like:
-
-```
-examples/demo_luca-ieee.png
-examples/demo_luca-latex-serif.png
-examples/demo_luca-cmu-sans.png
-```
-
----
-
-## ⚙️ Requirements
-
-- Python ≥ 3.9
-- Matplotlib ≥ 3.5
-- Optional: a working LaTeX installation for `luca-latex-serif`.
-
----
-
-## 🧩 Development
-
-After cloning:
-
-```bash
-pip install -e ".[dev]"
-```
-
----
+* `matplotlib`
+* A local LaTeX distribution (e.g., TeX Live, MiKTeX, or MacTeX) if you intend to use font selectors `0` to `2` or `4` to `5`. Ensure you have installed the required packages: `siunitx`, `mhchem`, and the necessary font packages (e.g., `mathptmx`, `sfmath`, `helvet`, etc.).
 
 ## 📄 License
 
-This project is licensed under the **MIT License**.
-
----
-
-## ✨ Next Steps
-
-- [ ] Fine-tune the `.mplstyle` files to exactly match your current rcParams.
-- [ ] Add more predefined themes if needed (e.g., MDPI, Nature style).
-- [ ] Add automated tests for style activation.
-
----
-
-## 🤝 Contributing
-
-Feel free to fork, customize, and open pull requests to improve style presets or add new themes.
+This project is freely distributed and can be integrated, modified, and used for scientific publications without any restrictions. Contributions and suggestions are always welcome!
