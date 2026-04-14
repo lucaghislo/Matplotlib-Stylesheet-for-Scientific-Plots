@@ -9,6 +9,7 @@ import matplotlib.cm as mplcm
 # font_selector = 2: Palatino (MDPI)
 # font_selector = 3: Standard Python, no LaTex
 # font_selector = 4: Plain Latex font (CMU Serif)
+# font_selector = 5: Arial
 
 font_selector = 0
 
@@ -20,12 +21,12 @@ if font_selector == 0:
     packages = ["siunitx", "times", "mathptmx"]
 elif font_selector == 1:
     plt.rcParams.update({"text.usetex": True, "font.family": "sans-serif"})
-    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\usepackage[cm]{sfmath}\sisetup{detect-all}")
+    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\usepackage[cm]{sfmath}\usepackage[version=4]{mhchem}\sisetup{detect-all}")
     font_info = "CMU Sans Serif (slide)"
     packages = ["siunitx", "sfmath"]
 elif font_selector == 2:
     plt.rcParams.update({"text.usetex": True, "font.family": "serif"})
-    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\RequirePackage{mathpazo}\sisetup{detect-all}")
+    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\RequirePackage{mathpazo}\usepackage[version=4]{mhchem}\sisetup{detect-all}")
     font_info = "Palatino (MDPI)"
     packages = ["siunitx", "mathpazo"]
 elif font_selector == 3:
@@ -34,9 +35,14 @@ elif font_selector == 3:
     packages = []
 elif font_selector == 4:
     plt.rcParams.update({"text.usetex": True, "font.family": "serif"})
-    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\sisetup{detect-all}")
+    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\usepackage[version=4]{mhchem}\sisetup{detect-all}")
     font_info = "Plain Latex font (CMU Serif)"
     packages = ["siunitx"]
+elif font_selector == 5:
+    plt.rcParams.update({"text.usetex": True, "font.family": "sans-serif"})
+    plt.rc("text.latex", preamble=r"\usepackage{siunitx}\usepackage{helvet}\usepackage{sfmath}\usepackage[version=4]{mhchem}\sisetup{detect-all}\renewcommand{\familydefault}{\sfdefault}")
+    font_info = "Arial (Helvetica) + Sans Math"
+    packages = ["siunitx", "helvet", "sfmath"]
 
 # Fontsize
 fontsize = 12
@@ -68,7 +74,7 @@ x_dim_mm = x_dim * 2.54 * 10  # Convert inches to mm
 y_dim_mm = y_dim * 2.54 * 10  # Convert inches to mm
 
 # Figure resolution
-matplotlib.rcParams["figure.dpi"] = 100
+matplotlib.rcParams["figure.dpi"] = 120
 
 # BOXPLOT
 # Boxplot line width
@@ -113,7 +119,7 @@ matplotlib.rcParams["savefig.pad_inches"] = 0.01
 
 # TITLE
 # Title font size
-matplotlib.rcParams["axes.titlesize"] = fontsize * 1.1
+matplotlib.rcParams["axes.titlesize"] = fontsize + 1
 
 # PRINT CONFIGURATIONS
 print("*** PLOT STYLESHEET SUMMARY ***")
