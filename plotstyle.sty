@@ -1,0 +1,36 @@
+% plotstyle.sty
+% Put \usepackage{plotstyle} as the LAST package of the article preamble.
+% At compile time it writes <jobname>.plotstyle.json next to the .tex file,
+% with the real column/text width, font sizes and fonts of the document.
+% In Python: set_style(doc="path/to/<jobname>.plotstyle.json")
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{plotstyle}[2026/12/03 v1.0 export document geometry and fonts for matplotlib]
+\newwrite\plotstyle@out
+\AtBeginDocument{%
+  \begingroup
+  \normalfont\normalsize
+  \edef\plotstyle@text{\fontname\font}%
+  \sbox0{$x$}%
+  \edef\plotstyle@math{\fontname\textfont1}%
+  {\sffamily\xdef\plotstyle@sf{\fontname\font}}%
+  {\normalsize\xdef\plotstyle@normal{\f@size}}%
+  {\small\xdef\plotstyle@small{\f@size}}%
+  {\footnotesize\xdef\plotstyle@footnote{\f@size}}%
+  {\scriptsize\xdef\plotstyle@script{\f@size}}%
+  \immediate\openout\plotstyle@out=\jobname.plotstyle.json
+  \immediate\write\plotstyle@out{\@charlb}%
+  \immediate\write\plotstyle@out{"jobname": "\jobname",}%
+  \immediate\write\plotstyle@out{"columnwidth": "\the\columnwidth",}%
+  \immediate\write\plotstyle@out{"textwidth": "\the\textwidth",}%
+  \immediate\write\plotstyle@out{"normalsize": "\plotstyle@normal",}%
+  \immediate\write\plotstyle@out{"small": "\plotstyle@small",}%
+  \immediate\write\plotstyle@out{"footnotesize": "\plotstyle@footnote",}%
+  \immediate\write\plotstyle@out{"scriptsize": "\plotstyle@script",}%
+  \immediate\write\plotstyle@out{"text_font": "\plotstyle@text",}%
+  \immediate\write\plotstyle@out{"math_font": "\plotstyle@math",}%
+  \immediate\write\plotstyle@out{"sf_font": "\plotstyle@sf"}%
+  \immediate\write\plotstyle@out{\@charrb}%
+  \immediate\closeout\plotstyle@out
+  \typeout{plotstyle: wrote \jobname.plotstyle.json}%
+  \endgroup}
+\endinput
