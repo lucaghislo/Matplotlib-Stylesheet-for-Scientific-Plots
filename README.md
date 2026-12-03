@@ -4,11 +4,14 @@
 text rendering (`siunitx`, `mhchem`). `plotstyle.sty` makes figures exactly coherent with the
 article they go into: same text font, same math font, same font size, exact column width.
 
+Quick reference of all commands and options: [GUIDE.md](GUIDE.md).
+
 ## Files
 
 | File | |
 |---|---|
 | `plot_config.py` | the stylesheet |
+| `GUIDE.md` | quick guide to commands and options |
 | `plotstyle.sty` | LaTeX package that exports the article geometry and fonts |
 | `style_sheet_tester.ipynb` | overview of all modes, sizes, plot types and axis styles (figures in `output/`) |
 | `plot_config_old.py` | previous version, kept for reference |
