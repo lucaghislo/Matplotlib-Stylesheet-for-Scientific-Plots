@@ -23,7 +23,7 @@ the complete workflow on `example_ieee/paper.tex`. Code written for the old vers
 ## Requirements
 
 Python with `matplotlib` and `numpy`; a LaTeX distribution (MiKTeX or TeX Live) with `siunitx`,
-`mhchem`, the font packages (`mathptmx`, `mathpazo`, `helvet`, `sfmath`) and the class of the
+`mhchem`, the font packages (`mathptmx`, `mathpazo`, `helvet`, `sfmath`, `dejavu`, `mathastext`) and the class of the
 article.
 
 ## 1. Typical notebook for a paper
@@ -123,9 +123,10 @@ Passing `size` always switches to free mode.
 | `"times"` | 0 | Times text and math (`mathptmx`) |
 | `"slide"` | 1 | CMU Sans Serif, as in the PPTX template |
 | `"palatino"` | 2 | Palatino (`mathpazo`) |
-| `"nolatex"` | 3 | Matplotlib fonts, no LaTeX |
+| `"nolatex"` | 3 | Matplotlib fonts, no LaTeX (fast; `\si`, `\SI`, `\ce` not available, use `$\mu$s`) |
 | `"cmr"` | 4 | Computer Modern |
 | `"arial"` | 5 | Helvetica with `sfmath` |
+| `"dejavu"` | 6 | DejaVu Sans with LaTeX: Matplotlib look (also Greek and digits in math), with `siunitx` |
 | `"doc"` | | fonts detected in the article (article mode only) |
 
 ## 4. Temporary style: `plot_style()`
