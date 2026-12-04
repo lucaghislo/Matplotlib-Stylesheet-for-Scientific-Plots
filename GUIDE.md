@@ -1,66 +1,92 @@
 # Quick guide
 
-Commands and options of `plot_config.py`. For the full overview with examples run
-`style_sheet_tester.ipynb`.
+Commands and options of `plot_config.py`. Every command below is exercised in
+`style_sheet_tester.ipynb`; section 10 of the notebook runs the complete workflow on
+`example_ieee/paper.tex`.
 
-## 1. Import
+## 1. Typical notebook for a paper
 
 ```python
 from plot_config import *
+
+DOC = r"C:\path\to\paper.tex"                 # the article, not modified
+set_style(doc=DOC, font="times")              # IEEE: one column, 8 pt, Times New Roman
+
+fig, ax = plt.subplots()
+ax.plot(x, y, marker=markers[0], color=scalarMap.to_rgba(0), label=r"$C_d = \SI{10}{\pico\farad}$")
+ax.set_xlabel(r"Peaking time (\si{\micro\second})")
+ax.set_ylabel(r"ENC (\si{e^-} rms)")
+ax.legend()
+save(fig, "ENC-vs-tp")                        # plots/ENC-vs-tp.pdf + .png (600 dpi)
+
+set_style(width="text", ratio=3)              # next figure: full page width (figure*)
+...
 ```
 
-Applies the default style (Times, 12 pt, 6.4 x 4.8 in) and gives you `plt`, `scalarMap`,
-`markers` and all the functions below. Restart the kernel after replacing `plot_config.py`.
+In LaTeX, with no change to the template:
 
-## 2. Choose the style: `set_style()`
-
-Call it once at the top of the notebook, or again whenever you change target.
-Arguments left out keep their current value.
-
-### Article mode (papers)
-
-The figure gets exactly the width, fonts and font size of the article.
-
-```python
-set_style(doc=r"C:\path\to\paper.tex", width="column", font="times")   # measured from the article
-set_style(journal="ieee", width="column")                                # preset, no .tex needed
+```latex
+\begin{figure}[!t]
+\centering
+\includegraphics{plots/ENC-vs-tp.pdf}         % natural size, no width=
+\caption{...}
+\end{figure}
 ```
+
+## 2. `set_style()`
+
+Every argument left out keeps its current value, so after the first call you pass only what
+changes. Restart the kernel after replacing `plot_config.py`.
+
+### Article mode
 
 | Option | Values | Default |
 |---|---|---|
-| `doc` | path to the article `.tex`: only the preamble is compiled, in a temporary folder; the article is not modified | |
-| `journal` | `"ieee"`, `"elsarticle-5p"`, `"elsarticle-3p"`, `"elsarticle-1p"`, `"elsarticle-preprint"`, `"revtex-prl"` | |
-| `width` | `"column"`, `"text"`, `"0.48text"`, `"0.5column"`, or a number in mm | `"column"` |
+| `doc` | path to the article `.tex` | |
+| `journal` | preset, no `.tex` needed: `"ieee"`, `"elsarticle-5p"`, `"elsarticle-3p"`, `"elsarticle-1p"`, `"elsarticle-preprint"`, `"revtex-prl"` | |
+| `width` | `"column"`, `"text"`, `"0.48text"`, `"0.32text"`, `"0.5column"`, or mm | `"column"` |
 | `ratio` | width / height | golden ratio (1.618) |
-| `height` | height in mm (overrides `ratio`) | |
-| `fontsize` | `"footnotesize"`, `"small"`, `"normalsize"`, `"scriptsize"`, or pt | `"footnotesize"` |
-| `font` | `"times"` (IEEE), `"slide"` or any font of section 3; `"doc"` = fonts detected in the article | article fonts |
-| `preamble` | font lines to use instead of the detected ones | |
+| `height` | height in mm | |
+| `fontsize` | `"footnotesize"`, `"small"`, `"normalsize"`, `"scriptsize"` of the article, or pt | `"footnotesize"` |
+| `font` | `"times"`, `"slide"`, any font of section 3, or `"doc"` = fonts detected in the article | `"doc"` |
+| `preamble` | LaTeX font lines to use instead of the detected ones (`""` to reset) | |
 
-Typical widths in a two-column paper:
+* `doc`: only the preamble of the `.tex` is compiled, in a temporary folder, to read
+  `\columnwidth`, `\textwidth`, font sizes and fonts. The article is not modified and nothing is
+  written next to it. Local `.cls` and `\input` files are found. Needs LaTeX on the machine.
+  The measure is cached and repeated only if the `.tex` changes.
+* `width` resets `ratio` and `height` to the golden ratio unless you pass them too.
+* `font` changes only the font, never the size.
+* IEEE: plain IEEEtran has Times text but Computer Modern math. IEEE asks for Times New Roman in
+  figures, so use `font="times"` (Times also in math and tick labels). `journal="ieee"` uses
+  `"times"` already.
+
+Widths in a two-column paper:
 
 | Figure | LaTeX | `width` |
 |---|---|---|
 | one column | `figure` | `"column"` |
 | full page | `figure*` | `"text"` |
-| two subfigures side by side | `figure*` + `\subfloat` | `"0.48text"` |
-| three subfigures side by side | `figure*` + `\subfloat` | `"0.32text"` |
+| 2 subfigures side by side | `figure*` + `\subfloat` | `"0.48text"` |
+| 3 subfigures side by side | `figure*` + `\subfloat` | `"0.32text"` |
 
-### Free mode (quick plots, thesis drafts)
+### Free mode (quick plots, drafts)
 
 ```python
 set_style(font="times", size="ieee1", fontsize=8)
-set_style(size="default")          # leaves article mode, font size back to 12
+set_style(size="default")              # back to free mode from article mode, 12 pt
 ```
 
 | Option | Values | Default |
 |---|---|---|
-| `font` | see section 3 | `0` |
 | `size` | `"default"` (6.4 x 4.8 in), `"ieee1"`, `"ieee2"`, `"mdpi"`, `"thesis"`, or `(w_mm, h_mm)` | `"default"` |
 | `fontsize` | pt | 12 |
-| `mult_x`, `mult_y` | multipliers of the figure size | 1 |
+| `font` | section 3 | `"times"` |
+| `mult_x`, `mult_y` | multipliers of the size | 1 |
 
-### Options valid in both modes
+Passing `size` always switches to free mode.
+
+### Both modes
 
 | Option | Values | Default |
 |---|---|---|
@@ -72,14 +98,13 @@ set_style(size="default")          # leaves article mode, font size back to 12
 
 | `font` | Number | Font |
 |---|---|---|
-| `"times"` | 0 | Times text and Times math (`mathptmx`) |
-| `"slide"` | 1 | CMU Sans Serif, same as the PPTX template |
+| `"times"` | 0 | Times text and math (`mathptmx`) |
+| `"slide"` | 1 | CMU Sans Serif, as in the PPTX template |
 | `"palatino"` | 2 | Palatino (`mathpazo`) |
 | `"nolatex"` | 3 | Matplotlib fonts, no LaTeX |
 | `"cmr"` | 4 | Computer Modern |
 | `"arial"` | 5 | Helvetica with `sfmath` |
-
-`font` only changes the font, never the figure size.
+| `"doc"` | | fonts detected in the article (article mode only) |
 
 ## 4. Temporary style: `plot_style()`
 
@@ -88,110 +113,87 @@ with plot_style(font="slide"):
     fig, ax = plt.subplots()
     ...
     save(fig, "NAME")
-# here the previous style is back
+# previous style restored here
 ```
 
-Accepts the same arguments as `set_style()`.
+Same arguments as `set_style()`.
 
-## 5. Save: `save()`
+## 5. Saving: `save()`
 
 ```python
-save(fig, "NAME")                                   # into plots/
+save(fig, "NAME")                                  # into plots/
 save(fig, "NAME", folder="output")
 save(fig, "NAME", formats=("png", "pdf", "svg"))
 save(fig, "NAME", formats=("png",), dpi=2400)
+save(fig, "NAME", transparent=True)                # other arguments go to fig.savefig
 ```
 
 | Font in use | Default formats | PNG dpi |
 |---|---|---|
-| article / any other font | PNG + PDF | 600 |
+| any font except slide | PNG + PDF | 600 |
 | `"slide"` | PNG + SVG | 1200 |
 
-In article mode `save()` checks that the PDF has exactly the requested width and warns if not.
-Extra keyword arguments go to `fig.savefig` (for example `transparent=True`).
+In article mode `save()` warns if the PDF width differs from the requested width.
 
-## 6. Colors and markers
+## 6. Slides (PPTX)
+
+```python
+set_style(doc=DOC, font="times")
+with plot_style(font="slide"):          # same size as in the paper, CMU Sans Serif
+    ...
+    save(fig, "NAME")                   # NAME.svg + NAME.png (1200 dpi)
+```
+
+Insert the SVG in PowerPoint (Insert > Pictures): vector, sharp at any zoom. If you use the PNG,
+set File > Options > Advanced > Image Size and Quality > "Do not compress images in file".
+
+## 7. Colors and markers
 
 ```python
 ax.plot(x, y, color=scalarMap.to_rgba(i), marker=markers[i], label=r"...")
 ```
 
-`i` = series index. Line width 1 and marker size 5 are the defaults, no need to pass them.
-With `auto_cycle=True` plain `ax.plot(x, y)` already gets color and marker.
+`i` = series index. Line width 1 and marker size 5 are defaults. With `auto_cycle=True`
+plain `ax.plot(x, y)` already gets color and marker.
 
-## 7. Axis helpers
+## 8. Axis helpers
 
 | Function | What it does |
 |---|---|
 | `eng_axis(ax, "x", unit="Hz")` | SI prefixes on tick labels: 10 Hz, 1 kHz, 10 MHz |
 | `log_ticks(ax, "x", [0.5, 1, 2, 4, 8])` | log axis with plain numbers instead of 2x10^0 |
 | `ax2 = twinx(ax)` | secondary y axis without duplicated ticks |
-| `color_axis(ax2, color, "right")` | color label, ticks and spine like the series |
+| `color_axis(ax2, color, "right")` | label, ticks and spine in the color of the series |
 | `format_table(table, n_rows)` | booktabs rules on a Matplotlib table |
 
-Secondary axis with a unit conversion (no helper needed):
+Secondary axis with a conversion:
 
 ```python
-k = 2.355 * 3.6e-3                                      # ENC (e- rms) to FWHM (keV) in Si
+k = 2.355 * 3.6e-3                                     # ENC (e- rms) -> FWHM (keV) in Si
 ax.tick_params(axis="y", which="both", right=False)
 sec = ax.secondary_yaxis("right", functions=(lambda e: e * k, lambda w: w / k))
 sec.set_ylabel(r"FWHM (\si{\kilo\electronvolt})")
 ```
 
-## 8. LaTeX side
+Labels can use `siunitx` and `mhchem` (`\si{...}`, `\SI{...}{...}`, `\ce{...}`): they are
+loaded by Matplotlib, not by the article.
 
-Nothing to add to the article: the `.tex` stays the journal template.
-`set_style(doc="paper.tex")` reads the preamble, compiles it in a temporary folder (from the
-article folder, so local `.cls` and `\input` files are found) and measures widths, font sizes
-and fonts. `measure_doc("paper.tex")` returns the measured values. If the template needs
-XeLaTeX or LuaLaTeX: `set_style(doc=measure_doc("paper.tex", engine="lualatex"), ...)`.
-
-Include the figures at natural size, without `width=`:
-
-```latex
-\begin{figure}[!t]
-\centering
-\includegraphics{plots/NAME.pdf}
-\caption{...}
-\end{figure}
-```
-
-Labels use `siunitx` and `mhchem` inside Matplotlib only: `r"Time (\si{\micro\second})"`,
-`r"\ce{^{241}Am}"`. They do not need to be loaded in the article.
-
-## 9. Slides (PPTX)
-
-```python
-set_style(doc=r"...\paper.tex", width="column")
-with plot_style(font="slide"):
-    ...
-    save(fig, "NAME")          # NAME.svg + NAME.png at 1200 dpi
-```
-
-Insert the **SVG** in PowerPoint (Insert > Pictures): vector, like the PDF in LaTeX.
-If you use the PNG, set File > Options > Advanced > Image Size and Quality >
-"Do not compress images in file".
-
-## 10. Useful variables
+## 9. Other functions and variables
 
 | Name | Content |
 |---|---|
-| `fontsize`, `font_info`, `packages` | active font size, font description, LaTeX packages |
-| `x_dim`, `y_dim` / `x_dim_mm`, `y_dim_mm` | figure size in inches / mm |
-| `exact` | `True` in article mode |
-| `JOURNALS`, `FIG_SIZES`, `PALETTES` | presets |
-| `measure_doc(tex)` | dict with the measured values of an article |
-| `SLIDE_FORMATS`, `SLIDE_DPI` | slide save defaults |
+| `measure_doc(tex, engine="pdflatex")` | dict with the measured values of an article; `engine="lualatex"` or `"xelatex"` if the template needs it, then `set_style(doc=measure_doc(...))` |
+| `print_summary()` | prints the active style |
+| `fontsize`, `font_info`, `x_dim_mm`, `y_dim_mm`, `exact` | active font size, font, figure size, article mode |
+| `JOURNALS`, `FIG_SIZES`, `PALETTES`, `SLIDE_DPI` | presets |
 
-`set_style()` keeps these names up to date also after `from plot_config import *`.
-`print_summary()` prints the active style.
+The variables are kept up to date by `set_style()` also after `from plot_config import *`.
 
-## 11. Pitfalls
+## 10. Pitfalls
 
-* Do not pass `bbox_inches="tight"` to `savefig` and do not use `width=` in `\includegraphics`
-  in article mode: the figure would be rescaled and the font size would no longer match.
-* Plain IEEEtran has Computer Modern math: for IEEE figures pass `font="times"` (Times New Roman
-  everywhere, as IEEE asks), without touching the article.
-* After changing `plot_config.py`, restart the kernel.
+* Article mode: no `bbox_inches="tight"` in `savefig`, no `width=` in `\includegraphics`.
+  Either would rescale the figure and the font size would no longer match the caption.
+* If measuring the `.tex` fails, the error shows the end of the LaTeX log (usually a missing
+  `.cls`: keep it in the article folder). As a fallback use `journal=`.
 * On log axes replace zeros and negative values with `np.nan` before plotting.
-* For scatter plots with thousands of points or `imshow`, pass `rasterized=True` to keep the PDF light.
+* Scatter with thousands of points or `imshow`: `rasterized=True` keeps the PDF light.

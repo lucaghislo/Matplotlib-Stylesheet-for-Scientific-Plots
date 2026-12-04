@@ -1,20 +1,16 @@
 """
-Matplotlib stylesheet for scientific plots.
+Matplotlib stylesheet for scientific plots. Full reference: GUIDE.md
 
-Backward compatible usage (same as before):
     from plot_config import *
 
-Change style from the notebook, without editing this file:
-    set_style(journal="ieee", font="slide")   # IEEE column size, CMU Sans like the PPTX
-    with plot_style(font="nolatex"): ...      # temporary style
-    save(fig, "NAME")                          # PNG 600 dpi + PDF in plots/ (slide font: PNG 1200 dpi + SVG)
+    set_style(doc=r"C:\\path\\to\\paper.tex", font="times")   # article mode, IEEE
+    set_style(width="text", ratio=3)                          # change only what you need
+    with plot_style(font="slide"): ...                        # temporary style (slides)
+    save(fig, "NAME")                                         # PNG 600 dpi + PDF in plots/
 
-Figures exactly coherent with an article (font, math font, sizes, width):
-    set_style(doc="path/to/paper.tex", width="column")
-    The article is not modified: its preamble is compiled in a temporary folder
-    to measure column width, font sizes and fonts.
-    In LaTeX: \\includegraphics{NAME.pdf}   (natural size, no scaling)
-    Without LaTeX on the machine, measured presets: set_style(journal="ieee")
+Article mode: the .tex is not modified; only its preamble is compiled in a temporary
+folder to measure column width, font sizes and fonts. Include the PDF in LaTeX with
+\\includegraphics{NAME.pdf}, no width=. Without the .tex: set_style(journal="ieee").
 """
 
 import json
@@ -49,7 +45,12 @@ verbose = True
 
 # Document mode state (set by set_style(doc=...) or set_style(journal=...))
 doc = None             # dict with the measured document, None = free mode
-doc_font = None        # None = fonts of the document; or a font id (e.g. 1 = slide) on the document size
+doc_font = None        # None = fonts of the document; or a font id (e.g. 0 = times, 1 = slide) on the document size
+doc_width = "column"   # figure width in document mode, kept until changed
+doc_height = None
+doc_ratio = None
+doc_fontsize = "footnotesize"
+doc_preamble_override = None
 exact = False          # True: figure saved at exactly the requested size
 target_width_pt = None
 
@@ -271,9 +272,9 @@ def _apply_font(rc, fid):
 
 def set_style(font=None, size=None, fontsize=None, palette=None, auto_cycle=None,
               mult_x=None, mult_y=None, verbose=None,
-              doc=None, journal=None, width="column", height=None, ratio=None, preamble=None):
+              doc=None, journal=None, width=None, height=None, ratio=None, preamble=None):
     """
-    Apply the stylesheet. Arguments left to None keep the module defaults.
+    Apply the stylesheet. Every argument left out keeps its current value.
 
     font only changes the font, never the figure size:
         set_style(journal="ieee", font="slide") -> IEEE column size, CMU Sans font
@@ -282,8 +283,9 @@ def set_style(font=None, size=None, fontsize=None, palette=None, auto_cycle=None
     Document mode, exact coherence with an article:
         doc      path to the article .tex (measured, not modified), or a dict / .json
         journal  measured preset instead of doc: see JOURNALS
-        width    "column", "text", "0.48text", "0.5column", or mm
+        width    "column" (default), "text", "0.48text", "0.5column", or mm
         height   mm; default width/golden ratio, or use ratio=width/height
+                 passing width resets height/ratio to the golden ratio unless given too
         fontsize "footnotesize" (default), "small", "normalsize", "scriptsize" or pt
         preamble override the detected font lines
     """
@@ -298,26 +300,36 @@ def set_style(font=None, size=None, fontsize=None, palette=None, auto_cycle=None
         g["font_selector"] = fid
     if doc is not None or journal is not None:
         g["doc"] = _load_doc(doc) if doc is not None else dict(JOURNALS[journal], source=journal)
-        g["doc_width"], g["doc_height"], g["doc_ratio"], g["doc_preamble_override"] = width, height, ratio, preamble
-        g["doc_font"] = fid
-        if fontsize is None:
-            fontsize = "footnotesize"
     elif size is not None:
         if g["doc"] is not None and fontsize is None:
             fontsize = FREE_FONTSIZE
         g["doc"] = None
-    elif font is not None and g["doc"] is not None:
-        g["doc_font"] = fid
+
+    # document mode settings, kept between calls
+    if width is not None:
+        _doc_width_pt(JOURNALS["ieee"], width)            # validate
+        g["doc_width"] = width
+        if height is None and ratio is None:
+            g["doc_height"], g["doc_ratio"] = None, None
+    if ratio is not None:
+        g["doc_ratio"], g["doc_height"] = ratio, None
+    if height is not None:
+        g["doc_height"] = height
+    if preamble is not None:
+        g["doc_preamble_override"] = preamble or None
+    if g["doc"] is not None:
+        if font is not None:
+            g["doc_font"] = fid
+        if fontsize is not None:
+            g["doc_fontsize"] = fontsize
 
     rc = matplotlib.rcParams
     d = g["doc"]
 
     if d is not None:
         # ---------- document mode ----------
-        if isinstance(fontsize, str):
-            g["fontsize"] = float(d[fontsize])
-        elif fontsize is not None:
-            g["fontsize"] = float(fontsize)
+        fsz = g["doc_fontsize"]
+        g["fontsize"] = float(d[fsz]) if isinstance(fsz, str) else float(fsz)
         src = d.get('cls', d.get('source', ''))
         if g["doc_font"] is not None:
             name, g["packages"] = _apply_font(rc, g["doc_font"])
@@ -433,7 +445,7 @@ def print_summary():
 def plot_style(**kwargs):
     """Temporary style: with plot_style(font="slide"): ...  (same size, CMU Sans font)"""
     keys = ["font_selector", "size", "fontsize", "palette", "auto_cycle", "mult_x", "mult_y", "verbose",
-            "doc", "doc_font", "doc_width", "doc_height", "doc_ratio", "doc_preamble_override"]
+            "doc", "doc_font", "doc_width", "doc_height", "doc_ratio", "doc_fontsize", "doc_preamble_override"]
     old = {k: globals().get(k) for k in keys}
     with matplotlib.rc_context():
         set_style(verbose=False, **kwargs)
