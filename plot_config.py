@@ -10,17 +10,20 @@ Change style from the notebook, without editing this file:
     save(fig, "NAME")                          # PNG 600 dpi + PDF in plots/ (slide font: PNG 1200 dpi + SVG)
 
 Figures exactly coherent with an article (font, math font, sizes, width):
-    1. put plotstyle.sty next to the article and add \\usepackage{plotstyle}
-       as the last package of the preamble, compile once
-    2. set_style(doc="path/to/article.plotstyle.json", width="column")
-    3. in LaTeX: \\includegraphics{NAME.pdf}   (natural size, no scaling)
-    Without the .sty, measured presets: set_style(journal="ieee")
+    set_style(doc="path/to/paper.tex", width="column")
+    The article is not modified: its preamble is compiled in a temporary folder
+    to measure column width, font sizes and fonts.
+    In LaTeX: \\includegraphics{NAME.pdf}   (natural size, no scaling)
+    Without LaTeX on the machine, measured presets: set_style(journal="ieee")
 """
 
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import warnings
 from contextlib import contextmanager
 
@@ -82,8 +85,8 @@ FIG_SIZES = {
     "thesis":  (150.0, None),
 }
 
-# Measured by compiling each class with plotstyle.sty (TeX Live 2023).
-# For any other class/template (MDPI, JINST, Springer, ...) use the .sty: it is always exact.
+# Measured by compiling each class (TeX Live 2023).
+# For any other class/template (MDPI, JINST, Springer, ...) use doc="paper.tex": it is always exact.
 JOURNALS = {
     # IEEE: Times everywhere, also math and tick labels (IEEE asks Times New Roman in figures).
     # Plain IEEEtran would give CM math: load mathptmx (or newtxmath) in the article too.
@@ -156,7 +159,7 @@ def _fontname(s):
 
 
 def doc_preamble(d):
-    """Font preamble reproducing the document fonts, from the names measured by plotstyle.sty."""
+    """Font preamble reproducing the document fonts, from the names measured by measure_doc()."""
     text, math, sf = _fontname(d["text_font"]), _fontname(d["math_font"]), _fontname(d["sf_font"])
     pk_text = next((p for k, p in _TEXT_FONTS if text.startswith(k)), None)
     pk_math = next((p for k, p in _MATH_FONTS if math.startswith(k)), None)
@@ -172,9 +175,68 @@ def doc_preamble(d):
     return pre, ("sans-serif" if sans_default else "serif")
 
 
+_MEASURE = r"""
+\makeatletter
+\AtBeginDocument{%
+  \normalfont\normalsize
+  \edef\ps@text{\fontname\font}%
+  \sbox0{$x$}\edef\ps@math{\fontname\textfont1}%
+  {\sffamily\xdef\ps@sf{\fontname\font}}%
+  {\normalsize\xdef\ps@n{\f@size}}{\small\xdef\ps@s{\f@size}}%
+  {\footnotesize\xdef\ps@f{\f@size}}{\scriptsize\xdef\ps@c{\f@size}}%
+  \newwrite\ps@out\immediate\openout\ps@out=\jobname.json
+  \immediate\write\ps@out{\@charlb "columnwidth": "\the\columnwidth", "textwidth": "\the\textwidth",
+    "normalsize": "\ps@n", "small": "\ps@s", "footnotesize": "\ps@f", "scriptsize": "\ps@c",
+    "text_font": "\ps@text", "math_font": "\ps@math", "sf_font": "\ps@sf"\@charrb}%
+  \immediate\closeout\ps@out}
+\makeatother
+"""
+
+_doc_cache = {}
+
+
+def measure_doc(tex, engine="pdflatex"):
+    """Measure column width, text width, font sizes and fonts of a LaTeX article.
+    Only the preamble is compiled, in a temporary folder: the article is not modified
+    and no file is written next to it. Needs LaTeX on the machine."""
+    tex = os.path.abspath(tex)
+    key = (tex, os.path.getmtime(tex), engine)
+    if key in _doc_cache:
+        return dict(_doc_cache[key])
+    src = open(tex, encoding="utf-8", errors="replace").read()
+    src = re.sub(r"(?<!\\)%.*", "", src)                     # drop comments
+    m = re.search(r"\\begin\s*\{document\}", src)
+    if not m:
+        raise ValueError(f"No \\begin{{document}} in {tex}")
+    body = src[:m.start()] + _MEASURE + "\\begin{document}\n\\end{document}\n"
+    tmp = tempfile.mkdtemp(prefix="plotstyle_")
+    try:
+        job = os.path.join(tmp, "measure.tex")
+        with open(job, "w", encoding="utf-8") as fh:
+            fh.write(body)
+        # run from the article folder so local .cls/.sty/\input files are found
+        r = subprocess.run([engine, "-interaction=nonstopmode", "-halt-on-error",
+                            f"-output-directory={tmp}", job],
+                           cwd=os.path.dirname(tex), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=180)
+        out = os.path.join(tmp, "measure.json")
+        if not os.path.exists(out):
+            tail = "\n".join(r.stdout.splitlines()[-15:])
+            raise RuntimeError(f"Measuring {tex} failed ({engine}). Last lines of the log:\n{tail}")
+        with open(out, encoding="utf-8", errors="replace") as fh:
+            d = json.loads(fh.read().replace("\\", "\\\\"))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    d["cls"] = os.path.basename(tex)
+    _doc_cache[key] = d
+    return dict(d)
+
+
 def _load_doc(d):
     if isinstance(d, dict):
         return dict(d)
+    if str(d).lower().endswith(".tex"):
+        return measure_doc(d)
     with open(d, encoding="utf-8") as fh:
         out = json.load(fh)
     out.setdefault("cls", os.path.basename(d))
@@ -218,7 +280,7 @@ def set_style(font=None, size=None, fontsize=None, palette=None, auto_cycle=None
         font="doc" goes back to the fonts of the document.
     Free mode (as before): size, fontsize, mult_x, mult_y.
     Document mode, exact coherence with an article:
-        doc      path to <jobname>.plotstyle.json written by plotstyle.sty (or a dict)
+        doc      path to the article .tex (measured, not modified), or a dict / .json
         journal  measured preset instead of doc: see JOURNALS
         width    "column", "text", "0.48text", "0.5column", or mm
         height   mm; default width/golden ratio, or use ratio=width/height

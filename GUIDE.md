@@ -22,19 +22,19 @@ Arguments left out keep their current value.
 The figure gets exactly the width, fonts and font size of the article.
 
 ```python
-set_style(doc=r"C:\path\to\paper.plotstyle.json", width="column")   # from plotstyle.sty
-set_style(journal="ieee", width="column")                            # measured preset, no .sty
+set_style(doc=r"C:\path\to\paper.tex", width="column", font="times")   # measured from the article
+set_style(journal="ieee", width="column")                                # preset, no .tex needed
 ```
 
 | Option | Values | Default |
 |---|---|---|
-| `doc` | path to `<jobname>.plotstyle.json` written by `plotstyle.sty` | |
+| `doc` | path to the article `.tex`: only the preamble is compiled, in a temporary folder; the article is not modified | |
 | `journal` | `"ieee"`, `"elsarticle-5p"`, `"elsarticle-3p"`, `"elsarticle-1p"`, `"elsarticle-preprint"`, `"revtex-prl"` | |
 | `width` | `"column"`, `"text"`, `"0.48text"`, `"0.5column"`, or a number in mm | `"column"` |
 | `ratio` | width / height | golden ratio (1.618) |
 | `height` | height in mm (overrides `ratio`) | |
 | `fontsize` | `"footnotesize"`, `"small"`, `"normalsize"`, `"scriptsize"`, or pt | `"footnotesize"` |
-| `font` | `"slide"` or any font of section 3; `"doc"` goes back to the article fonts | article fonts |
+| `font` | `"times"` (IEEE), `"slide"` or any font of section 3; `"doc"` = fonts detected in the article | article fonts |
 | `preamble` | font lines to use instead of the detected ones | |
 
 Typical widths in a two-column paper:
@@ -140,27 +140,29 @@ sec.set_ylabel(r"FWHM (\si{\kilo\electronvolt})")
 
 ## 8. LaTeX side
 
-1. Copy `plotstyle.sty` next to the `.tex` and load it as the **last** package:
-   ```latex
-   \usepackage{mathptmx}      % IEEE: Times also in the math
-   \usepackage{plotstyle}
-   ```
-2. Compile once: `paper.plotstyle.json` appears next to the `.tex`.
-3. Include the figures at natural size, without `width=`:
-   ```latex
-   \begin{figure}[!t]
-   \centering
-   \includegraphics{plots/NAME.pdf}
-   \caption{...}
-   \end{figure}
-   ```
+Nothing to add to the article: the `.tex` stays the journal template.
+`set_style(doc="paper.tex")` reads the preamble, compiles it in a temporary folder (from the
+article folder, so local `.cls` and `\input` files are found) and measures widths, font sizes
+and fonts. `measure_doc("paper.tex")` returns the measured values. If the template needs
+XeLaTeX or LuaLaTeX: `set_style(doc=measure_doc("paper.tex", engine="lualatex"), ...)`.
 
-Labels use `siunitx` and `mhchem`: `r"Time (\si{\micro\second})"`, `r"\ce{^{241}Am}"`.
+Include the figures at natural size, without `width=`:
+
+```latex
+\begin{figure}[!t]
+\centering
+\includegraphics{plots/NAME.pdf}
+\caption{...}
+\end{figure}
+```
+
+Labels use `siunitx` and `mhchem` inside Matplotlib only: `r"Time (\si{\micro\second})"`,
+`r"\ce{^{241}Am}"`. They do not need to be loaded in the article.
 
 ## 9. Slides (PPTX)
 
 ```python
-set_style(doc=r"...\paper.plotstyle.json", width="column")
+set_style(doc=r"...\paper.tex", width="column")
 with plot_style(font="slide"):
     ...
     save(fig, "NAME")          # NAME.svg + NAME.png at 1200 dpi
@@ -178,6 +180,7 @@ If you use the PNG, set File > Options > Advanced > Image Size and Quality >
 | `x_dim`, `y_dim` / `x_dim_mm`, `y_dim_mm` | figure size in inches / mm |
 | `exact` | `True` in article mode |
 | `JOURNALS`, `FIG_SIZES`, `PALETTES` | presets |
+| `measure_doc(tex)` | dict with the measured values of an article |
 | `SLIDE_FORMATS`, `SLIDE_DPI` | slide save defaults |
 
 `set_style()` keeps these names up to date also after `from plot_config import *`.
@@ -187,8 +190,8 @@ If you use the PNG, set File > Options > Advanced > Image Size and Quality >
 
 * Do not pass `bbox_inches="tight"` to `savefig` and do not use `width=` in `\includegraphics`
   in article mode: the figure would be rescaled and the font size would no longer match.
-* Plain IEEEtran has Computer Modern math: load `mathptmx` in the article to have Times
-  everywhere, then recompile so the JSON is updated.
+* Plain IEEEtran has Computer Modern math: for IEEE figures pass `font="times"` (Times New Roman
+  everywhere, as IEEE asks), without touching the article.
 * After changing `plot_config.py`, restart the kernel.
 * On log axes replace zeros and negative values with `np.nan` before plotting.
 * For scatter plots with thousands of points or `imshow`, pass `rasterized=True` to keep the PDF light.

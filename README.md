@@ -1,8 +1,9 @@
 # Matplotlib Stylesheet for Scientific Plots
 
 `plot_config.py` sets the style of Matplotlib figures for papers, theses and slides, with LaTeX
-text rendering (`siunitx`, `mhchem`). `plotstyle.sty` makes figures exactly coherent with the
-article they go into: same text font, same math font, same font size, exact column width.
+text rendering (`siunitx`, `mhchem`). In article mode figures are exactly coherent with the
+article they go into: same text font, same font size, exact column width, measured from the
+article `.tex` without modifying it.
 
 Quick reference of all commands and options: [GUIDE.md](GUIDE.md).
 
@@ -12,7 +13,6 @@ Quick reference of all commands and options: [GUIDE.md](GUIDE.md).
 |---|---|
 | `plot_config.py` | the stylesheet |
 | `GUIDE.md` | quick guide to commands and options |
-| `plotstyle.sty` | LaTeX package that exports the article geometry and fonts |
 | `style_sheet_tester.ipynb` | overview of all modes, sizes, plot types and axis styles (figures in `output/`) |
 | `plot_config_old.py` | previous version, kept for reference |
 
@@ -29,21 +29,18 @@ save(fig, "NAME")          # plots/NAME.png (600 dpi) + plots/NAME.pdf
 
 ## Figures coherent with an article (recommended for papers)
 
-1. Copy `plotstyle.sty` into the article folder and add it as the **last** package of the preamble:
-   ```latex
-   \usepackage{plotstyle}
-   ```
-   Compile once. Next to the `.tex` you get `<jobname>.plotstyle.json` with the real
-   `\columnwidth`, `\textwidth`, font sizes, text font and math font of the document.
-   It works with any class (IEEEtran, elsarticle, MDPI, JINST, Springer, revtex, ...).
-
-2. In the notebook:
+1. In the notebook, point to the article `.tex`:
    ```python
    from plot_config import *
-   set_style(doc=r"path/to/article.plotstyle.json", width="column")
+   set_style(doc=r"C:\path\to\paper.tex", width="column", font="times")
    ```
+   The article is **not modified** and nothing is written next to it: only its preamble is
+   compiled, in a temporary folder, to read the real `\columnwidth`, `\textwidth`, font sizes
+   and fonts. The `.tex` you submit stays exactly the journal template. It works with any class
+   (IEEEtran, elsarticle, MDPI, JINST, Springer, revtex, ...), also with local `.cls` files and
+   `\input` files. It needs LaTeX on the machine (the same one used by `text.usetex`).
 
-3. In LaTeX include the PDF at its natural size, without `width=`:
+2. In LaTeX include the PDF at its natural size, without `width=`:
    ```latex
    \includegraphics{plots/NAME.pdf}
    ```
@@ -52,12 +49,12 @@ What this guarantees:
 
 * **Width**: the PDF is exactly `\columnwidth` wide, so LaTeX does not rescale it and the
   font size in the figure is the real one. `save()` checks the PDF width and warns if it differs.
-* **Fonts**: the figure uses the same text and math fonts as the document, detected from the
-  compiled document. Note: plain IEEEtran gives Times text but Computer Modern math, so tick
-  labels and `$...$` would come out in CM. Load `\usepackage{mathptmx}` in the article to have
-  Times everywhere, in the text and in the figures. `journal="ieee"` is Times everywhere.
 * **Size**: all figure text at `\footnotesize` of the document by default (8 pt in IEEEtran,
   the same size as the captions). Change it with `fontsize="small"`, `"normalsize"` or a number.
+* **Fonts**: without `font=`, the figure uses the text and math fonts detected in the article.
+  Plain IEEEtran has Times text but Computer Modern math; IEEE asks for Times New Roman in
+  figures, so for IEEE use `font="times"` (Times also in math and tick labels). `journal="ieee"`
+  is the same, without measuring.
 
 Options of document mode:
 
@@ -68,10 +65,10 @@ Options of document mode:
 | `fontsize` | `"footnotesize"` (default), `"small"`, `"normalsize"`, `"scriptsize"`, or pt |
 | `preamble` | override the detected font lines, for fonts the script does not recognise |
 
-Without the `.sty`, measured presets are available with `set_style(journal=...)`:
+Without the `.tex` at hand, measured presets are available with `set_style(journal=...)`:
 `"ieee"`, `"elsarticle-5p"`, `"elsarticle-3p"`, `"elsarticle-1p"`, `"elsarticle-preprint"`,
-`"revtex-prl"`. The `.sty` is always exact; presets are exact only if the article uses the
-class with default fonts.
+`"revtex-prl"`. Measuring the `.tex` is always exact; presets are exact only if the article uses
+the class with default options.
 
 Rules in document mode:
 * do not pass `bbox_inches="tight"` to `savefig`, and do not use `width=` in `\includegraphics`;
@@ -83,7 +80,7 @@ Rules in document mode:
 CMU Sans Serif, keep the article size and switch the font:
 
 ```python
-set_style(doc=r"path/to/article.plotstyle.json", width="column", font="slide")
+set_style(doc=r"path/to/paper.tex", width="column", font="slide")
 # or, for a single figure:
 with plot_style(font="slide"):
     ...
