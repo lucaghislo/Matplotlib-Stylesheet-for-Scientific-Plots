@@ -1,5 +1,5 @@
 """
-Matplotlib stylesheet for scientific plots. Full reference: GUIDE.md
+Matplotlib stylesheet for scientific plots. Full reference: README.md
 
     from plot_config import *
 
