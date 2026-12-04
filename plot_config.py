@@ -1,5 +1,5 @@
 """
-Matplotlib stylesheet for scientific plots. Full reference: GUIDE.md
+Matplotlib stylesheet for scientific plots. Full reference: README.md
 
     from plot_config import *
 
@@ -33,7 +33,7 @@ from cycler import cycler
 # =============================================================================
 # DEFAULTS (edit here to change what "from plot_config import *" applies)
 # =============================================================================
-font_selector = 0      # 0 Times+Times math, 1 slide CMU Sans, 2 Palatino, 3 no LaTeX, 4 CMU Serif, 5 Arial
+font_selector = 0      # 0 Times+Times math, 1 slide CMU Sans, 2 Palatino, 3 no LaTeX, 4 CMU Serif, 5 Arial, 6 DejaVu+LaTeX
 fontsize = 12
 FREE_FONTSIZE = fontsize   # restored when leaving document mode
 size = "default"       # see FIG_SIZES, or (width_mm, height_mm)
@@ -73,9 +73,14 @@ FONTS = {
     5: dict(name="Arial (Helvetica) + Sans Math", family="sans-serif",
             preamble=r"\usepackage{helvet}\usepackage{sfmath}\renewcommand{\familydefault}{\sfdefault}",
             packages=["helvet", "sfmath"]),
+    6: dict(name="DejaVu Sans with LaTeX (Matplotlib look)", family="sans-serif",
+            preamble=r"\usepackage[LGR,T1]{fontenc}\usepackage{DejaVuSans}\renewcommand{\familydefault}{\sfdefault}"
+                     r"\usepackage[italic,LGRgreek]{mathastext}",
+            packages=["DejaVuSans", "mathastext"]),
 }
 FONT_ALIASES = {"doc": None, "times": 0, "slide": 1, "sans": 1, "mdpi": 2, "palatino": 2,
-                "nolatex": 3, "python": 3, "cmr": 4, "latex": 4, "arial": 5, "helvetica": 5}
+                "nolatex": 3, "python": 3, "cmr": 4, "latex": 4, "arial": 5, "helvetica": 5,
+                "dejavu": 6}
 
 # Width in mm; height None = width / golden ratio
 FIG_SIZES = {
